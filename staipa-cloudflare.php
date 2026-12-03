@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Staipa Statistiche Cloudflare
- * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Impostazioni → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.0.1
+ * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Staipa → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
+ * Version: 1.1
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -16,6 +16,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/staipa-menu.php';
 
 final class Staipa_Cloudflare {
 
@@ -60,7 +62,7 @@ final class Staipa_Cloudflare {
 	public static function action_links( $links ) {
 		array_unshift(
 			$links,
-			'<a href="' . esc_url( admin_url( 'options-general.php?page=scfs-settings' ) ) . '">Impostazioni</a>',
+			'<a href="' . esc_url( admin_url( 'admin.php?page=scfs-settings' ) ) . '">Impostazioni</a>',
 			'<a href="' . esc_url( admin_url( 'index.php?page=scfs-stats' ) ) . '">Statistiche</a>'
 		);
 		return $links;
@@ -68,7 +70,7 @@ final class Staipa_Cloudflare {
 
 	public static function row_meta( $meta, $file ) {
 		if ( plugin_basename( __FILE__ ) === $file ) {
-			$meta[] = '<a href="' . esc_url( admin_url( 'options-general.php?page=scfs-settings' ) ) . '#guida">Guida</a>';
+			$meta[] = '<a href="' . esc_url( admin_url( 'admin.php?page=scfs-settings' ) ) . '#guida">Guida</a>';
 		}
 		return $meta;
 	}
@@ -158,7 +160,7 @@ final class Staipa_Cloudflare {
 
 	public static function menu() {
 		add_dashboard_page( 'Statistiche', 'Statistiche', 'manage_options', 'scfs-stats', array( __CLASS__, 'page_stats' ) );
-		add_options_page( 'Statistiche Cloudflare', 'Statistiche Cloudflare', 'manage_options', 'scfs-settings', array( __CLASS__, 'page_settings' ) );
+		Staipa_Menu::pagina( 'Statistiche Cloudflare', 'Statistiche Cloudflare', 'manage_options', 'scfs-settings', array( __CLASS__, 'page_settings' ), 50 );
 	}
 
 	public static function page_settings() {
@@ -241,7 +243,7 @@ final class Staipa_Cloudflare {
 	private static function graphql( $query, $vars ) {
 		$s = self::settings();
 		if ( ! $s['token'] || ! $s['account'] || ! $s['site_tag'] ) {
-			return new WP_Error( 'scfs_config', 'Configura ID account, site tag e token in Impostazioni → Statistiche Cloudflare.' );
+			return new WP_Error( 'scfs_config', 'Configura ID account, site tag e token in Staipa → Statistiche Cloudflare.' );
 		}
 		$res = wp_remote_post( self::ENDPOINT, array(
 			'timeout' => 20,
@@ -742,7 +744,7 @@ final class Staipa_Cloudflare {
 
 		if ( is_wp_error( $data ) ) {
 			echo '<div class="notice notice-error"><p>' . esc_html( $data->get_error_message() ) . '</p></div>';
-			echo '<p><a href="' . esc_url( admin_url( 'options-general.php?page=scfs-settings' ) ) . '">Apri le impostazioni</a></p></div>';
+			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=scfs-settings' ) ) . '">Apri le impostazioni</a></p></div>';
 			return;
 		}
 

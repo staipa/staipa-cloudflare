@@ -4,7 +4,7 @@ Tags: cloudflare, web analytics, statistiche, core web vitals
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,9 +26,12 @@ In wp-config.php: `define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );`. La ste
 
 1. Se c'è il vecchio plugin (cartella staipa-statistiche-cloudflare), disattivalo e cancellalo (questo plugin lo sostituisce e ne usa le impostazioni).
 2. Carica e attiva il plugin.
-3. Compila ID account, site tag e token API in Impostazioni → Statistiche Cloudflare (la guida è nella stessa pagina).
+3. Compila ID account, site tag e token API in Staipa → Statistiche Cloudflare (la guida è nella stessa pagina).
 
 == Changelog ==
+
+= 1.1 =
+* Le impostazioni sono nel menù **Staipa** della barra laterale dell'amministrazione (Staipa → …), che si apre su Staipa Git Updater. I vecchi indirizzi in Impostazioni e Strumenti portano alla pagina nuova; dopo il salvataggio compare di nuovo "Impostazioni salvate".
 
 = 1.0.1 =
 * Torna il nome Staipa Statistiche Cloudflare, anche nel menu delle impostazioni.

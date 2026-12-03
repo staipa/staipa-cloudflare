@@ -11,7 +11,7 @@ Plugin WordPress che porta nel pannello le statistiche di **Cloudflare Web Analy
 
 ## Configurazione
 
-In *Impostazioni → Statistiche Cloudflare*:
+In *Staipa → Statistiche Cloudflare*:
 
 1. **ID account**: il codice nell'indirizzo del pannello Cloudflare, subito dopo `dash.cloudflare.com/`.
 2. **Site tag**: in Cloudflare, *Web Analytics → sito → Gestisci sito*.
@@ -28,6 +28,10 @@ define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );
 ```
 
 Spegne il plugin senza entrare nel pannello. La stessa costante vale per tutti i plugin Staipa: puoi elencarne più di uno separati da virgola, oppure scrivere `tutti`.
+
+## Menù Staipa
+
+Le impostazioni sono nella voce **Staipa** della barra laterale dell'amministrazione, condivisa da tutti i plugin Staipa e aperta su Staipa Git Updater. Il menù è nel file `staipa-menu.php`, uguale in ogni plugin: vale la prima copia caricata. I vecchi indirizzi (Impostazioni → …, Strumenti → …) portano alla pagina nuova.
 
 ## Aggiornamenti
 
