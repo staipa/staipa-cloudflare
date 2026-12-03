@@ -1,10 +1,10 @@
-=== Staipa Cloudflare ===
+=== Staipa Statistiche Cloudflare ===
 Contributors: staipa
 Tags: cloudflare, web analytics, statistiche, core web vitals
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,15 +20,18 @@ Statistiche di Cloudflare Web Analytics nel pannello, senza carico sul sito pubb
 
 = Interruttore di emergenza =
 
-In wp-config.php: `define( 'STAIPA_SPEGNI', 'cloudflare' );`. La stessa costante vale per tutti i plugin Staipa (più nomi separati da virgola, oppure `tutti`).
+In wp-config.php: `define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );`. La stessa costante vale per tutti i plugin Staipa (più nomi separati da virgola, oppure `tutti`).
 
 == Installation ==
 
-1. Se c'è, disattiva Staipa Statistiche Cloudflare (questo plugin lo sostituisce e ne usa le impostazioni).
+1. Se c'è il vecchio plugin (cartella staipa-statistiche-cloudflare), disattivalo e cancellalo (questo plugin lo sostituisce e ne usa le impostazioni).
 2. Carica e attiva il plugin.
-3. Compila ID account, site tag e token API in Impostazioni → Cloudflare (la guida è nella stessa pagina).
+3. Compila ID account, site tag e token API in Impostazioni → Statistiche Cloudflare (la guida è nella stessa pagina).
 
 == Changelog ==
+
+= 1.0.1 =
+* Torna il nome Staipa Statistiche Cloudflare, anche nel menu delle impostazioni.
 
 = 1.0 =
 * Prima versione: sostituisce Staipa Statistiche Cloudflare 1.10, con le stesse impostazioni e lo stesso storico. Aggiunti guida, collegamenti nella pagina dei plugin e interruttore di emergenza.

@@ -1,4 +1,4 @@
-# Staipa Cloudflare
+# Staipa Statistiche Cloudflare
 
 Plugin WordPress che porta nel pannello le statistiche di **Cloudflare Web Analytics** e, se vuoi, inserisce lo script di Cloudflare solo per chi non ha fatto l'accesso.
 
@@ -11,7 +11,7 @@ Plugin WordPress che porta nel pannello le statistiche di **Cloudflare Web Analy
 
 ## Configurazione
 
-In *Impostazioni → Cloudflare*:
+In *Impostazioni → Statistiche Cloudflare*:
 
 1. **ID account**: il codice nell'indirizzo del pannello Cloudflare, subito dopo `dash.cloudflare.com/`.
 2. **Site tag**: in Cloudflare, *Web Analytics → sito → Gestisci sito*.
@@ -24,7 +24,7 @@ In *Impostazioni → Cloudflare*:
 In `wp-config.php`:
 
 ```php
-define( 'STAIPA_SPEGNI', 'cloudflare' );
+define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );
 ```
 
 Spegne il plugin senza entrare nel pannello. La stessa costante vale per tutti i plugin Staipa: puoi elencarne più di uno separati da virgola, oppure scrivere `tutti`.
@@ -35,7 +35,7 @@ Si aggiorna da GitHub con [Staipa Git Updater](https://github.com/staipa/staipa-
 
 ## Provenienza
 
-Sostituisce *Staipa Statistiche Cloudflare* (1.10): usa le stesse impostazioni e lo stesso storico, quindi passando da uno all'altro non si perde nulla. Prima di attivarlo va disattivato il vecchio plugin.
+È la continuazione del vecchio repository `staipa-statistiche-cloudflare` (versione 1.10, ora archiviato), con lo stesso nome visibile e le stesse impostazioni e lo stesso storico: passando dal vecchio al nuovo non si perde nulla. Prima di attivarlo va disattivato e cancellato il vecchio plugin, che ha la cartella `staipa-statistiche-cloudflare`.
 
 ## Disinstallazione
 

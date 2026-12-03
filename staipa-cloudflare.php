@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Staipa Cloudflare
- * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Impostazioni → Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.0
+ * Plugin Name: Staipa Statistiche Cloudflare
+ * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Impostazioni → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
+ * Version: 1.0.1
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Staipa_Cloudflare {
 
-	const SLUG     = 'cloudflare';
+	const SLUG     = 'statistiche-cloudflare';
 
 	const OPT      = 'scfs_settings';
 	const HISTORY  = 'scfs_history';
@@ -29,7 +29,7 @@ final class Staipa_Cloudflare {
 
 	/**
 	 * Interruttore di emergenza: in wp-config.php
-	 * define( 'STAIPA_SPEGNI', 'cloudflare' );
+	 * define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );
 	 * (più plugin separati da virgola, oppure "tutti") spegne il plugin
 	 * senza entrare nel pannello.
 	 */
@@ -38,7 +38,8 @@ final class Staipa_Cloudflare {
 			return false;
 		}
 		$lista = array_map( 'trim', explode( ',', (string) STAIPA_SPEGNI ) );
-		return in_array( self::SLUG, $lista, true ) || in_array( 'tutti', $lista, true );
+		// "cloudflare" resta valido per compatibilità con la versione 1.0.
+		return in_array( self::SLUG, $lista, true ) || in_array( 'cloudflare', $lista, true ) || in_array( 'tutti', $lista, true );
 	}
 
 	public static function init() {
@@ -157,7 +158,7 @@ final class Staipa_Cloudflare {
 
 	public static function menu() {
 		add_dashboard_page( 'Statistiche', 'Statistiche', 'manage_options', 'scfs-stats', array( __CLASS__, 'page_stats' ) );
-		add_options_page( 'Cloudflare', 'Cloudflare', 'manage_options', 'scfs-settings', array( __CLASS__, 'page_settings' ) );
+		add_options_page( 'Statistiche Cloudflare', 'Statistiche Cloudflare', 'manage_options', 'scfs-settings', array( __CLASS__, 'page_settings' ) );
 	}
 
 	public static function page_settings() {
@@ -167,7 +168,7 @@ final class Staipa_Cloudflare {
 		$s = self::settings();
 		?>
 		<div class="wrap">
-			<h1>Cloudflare</h1>
+			<h1>Statistiche Cloudflare</h1>
 			<p>Il plugin legge i dati di <strong>Cloudflare Web Analytics</strong> tramite l'API di Cloudflare. Il sito pubblico non viene toccato: la lettura avviene solo quando apri le statistiche in bacheca, e il risultato resta in cache.</p>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'scfs' ); ?>
@@ -227,7 +228,7 @@ final class Staipa_Cloudflare {
 		<ul style="list-style:disc;padding-left:20px;max-width:820px">
 			<li>Le statistiche sono in <em>Bacheca → Statistiche</em>, con un riquadro riassuntivo nella bacheca.</li>
 			<li>Cloudflare conserva i dati esatti per pochi giorni: ogni giorno il plugin salva un riassunto sul sito, che alimenta lo storico mensile.</li>
-			<li><strong>Emergenza:</strong> se qualcosa non va e non riesci a entrare nel pannello, aggiungi in <code>wp-config.php</code> la riga <code>define( 'STAIPA_SPEGNI', 'cloudflare' );</code>. Puoi elencare più plugin Staipa separati da virgola, oppure scrivere <code>tutti</code>.</li>
+			<li><strong>Emergenza:</strong> se qualcosa non va e non riesci a entrare nel pannello, aggiungi in <code>wp-config.php</code> la riga <code>define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );</code>. Puoi elencare più plugin Staipa separati da virgola, oppure scrivere <code>tutti</code>.</li>
 			<li>Cancellando il plugin dal pannello si cancellano anche impostazioni e storico.</li>
 		</ul>
 		<?php
@@ -240,7 +241,7 @@ final class Staipa_Cloudflare {
 	private static function graphql( $query, $vars ) {
 		$s = self::settings();
 		if ( ! $s['token'] || ! $s['account'] || ! $s['site_tag'] ) {
-			return new WP_Error( 'scfs_config', 'Configura ID account, site tag e token in Impostazioni → Cloudflare.' );
+			return new WP_Error( 'scfs_config', 'Configura ID account, site tag e token in Impostazioni → Statistiche Cloudflare.' );
 		}
 		$res = wp_remote_post( self::ENDPOINT, array(
 			'timeout' => 20,
