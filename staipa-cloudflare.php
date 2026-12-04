@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Staipa Statistiche Cloudflare
  * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Staipa → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -750,11 +750,11 @@ final class Staipa_Cloudflare {
 		.scfs-legend{margin:.4em 0 1.2em;color:#50575e}
 		.scfs-legend span{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 12px}
 		.scfs-legend .k-views{background:#2271b1}.scfs-legend .k-visits{background:#d63638}
-		.scfs-chart .b-good{fill:#00a32a;opacity:.08}.scfs-chart .b-mid{fill:#dba617;opacity:.12}.scfs-chart .b-poor{fill:#d63638;opacity:.08}
-		.scfs-chart .l-mobile{fill:none;stroke:#2271b1;stroke-width:2.5}.scfs-chart .l-desktop{fill:none;stroke:#50575e;stroke-width:2;stroke-dasharray:5 4}
-		.scfs-chart .d-mobile{fill:#2271b1}.scfs-chart .d-desktop{fill:#50575e}.scfs-chart .stima{fill:#fff;stroke-width:1.5}.scfs-chart .d-mobile.stima{stroke:#2271b1}.scfs-chart .d-desktop.stima{stroke:#50575e}
-		.scfs-legend .k-mobile{background:#2271b1}.scfs-legend .k-desktop{background:#50575e}
-		.scfs-legend .k-band{height:12px;width:14px;border:1px solid #dcdcde}.scfs-legend .k-band.b-good{background:#e6f6ea}.scfs-legend .k-band.b-mid{background:#fcf3d9}.scfs-legend .k-band.b-poor{background:#fbe7e7}
+		.scfs-chart .b-good{fill:#00a32a;opacity:.18}.scfs-chart .b-mid{fill:#f0b400;opacity:.25}.scfs-chart .b-poor{fill:#d63638;opacity:.18}
+		.scfs-chart .l-mobile{fill:none;stroke:#7b2fd0;stroke-width:3}.scfs-chart .l-desktop{fill:none;stroke:#0a7c8c;stroke-width:3;stroke-dasharray:7 4}
+		.scfs-chart .d-mobile{fill:#7b2fd0}.scfs-chart .d-desktop{fill:#0a7c8c}.scfs-chart .stima{fill:#fff;stroke-width:2}.scfs-chart .d-mobile.stima{stroke:#7b2fd0}.scfs-chart .d-desktop.stima{stroke:#0a7c8c}
+		.scfs-legend .k-mobile{background:#7b2fd0;height:5px!important;width:26px!important}.scfs-legend .k-desktop{background:repeating-linear-gradient(90deg,#0a7c8c 0 7px,transparent 7px 11px);height:5px!important;width:26px!important}
+		.scfs-legend .k-band{height:12px;width:14px;border:1px solid #dcdcde}.scfs-legend .k-band.b-good{background:#d1eed9}.scfs-legend .k-band.b-mid{background:#fbecbf}.scfs-legend .k-band.b-poor{background:#f6d3d3}
 		.scfs-kpi{display:flex;gap:12px;flex-wrap:wrap;margin:1em 0}
 		.scfs-kpi div{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 18px;min-width:150px}
 		.scfs-kpi b{display:block;font-size:26px;line-height:1.2}
