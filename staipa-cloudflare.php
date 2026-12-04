@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Staipa Statistiche Cloudflare
  * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Staipa → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.2
+ * Version: 1.2.1
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -699,7 +699,7 @@ final class Staipa_Cloudflare {
 		foreach ( $series as $i => $p ) {
 			if ( 0 === $i % $every || $i === $n - 1 ) {
 				list( $x ) = explode( ',', $pt( $i, 0 ) );
-				$svg      .= '<text x="' . $x . '" y="' . ( $height - 10 ) . '" class="xlab">' . esc_html( $label_fn( $p['key'] ) ) . '</text>';
+				$svg      .= '<text x="' . $x . '" y="' . ( $height - 10 ) . '" class="xlab"' . ( $i === $n - 1 && $n > 1 ? ' style="text-anchor:end"' : '' ) . '>' . esc_html( $label_fn( $p['key'] ) ) . '</text>';
 			}
 		}
 		$svg .= '<polyline class="l-views" points="' . implode( ' ', $views ) . '"/>';
