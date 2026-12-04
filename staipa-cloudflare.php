@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Staipa Statistiche Cloudflare
  * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Staipa → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.2.2
+ * Version: 1.2.3
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -740,7 +740,9 @@ final class Staipa_Cloudflare {
 
 	private static function styles() {
 		return '<style>
-		.scfs-chart{width:100%;height:auto;max-width:1100px;background:#fff;border:1px solid #dcdcde;border-radius:4px}
+		.scfs-chart{display:block;float:none;width:100%;height:auto;max-width:1100px;background:#fff;border:1px solid #dcdcde;border-radius:4px}
+		.scfs-wrap p.description,.scfs-wrap .scfs-legend{display:block;float:none}
+		.scfs-wrap h3{font-size:1.3em;font-weight:600;margin:1.6em 0 .5em}
 		.scfs-chart .grid{stroke:#e5e5e5;stroke-width:1}
 		.scfs-chart .ylab{font-size:11px;fill:#646970;text-anchor:end}
 		.scfs-chart .xlab{font-size:11px;fill:#646970;text-anchor:middle}
@@ -897,7 +899,8 @@ final class Staipa_Cloudflare {
 		$base  = admin_url( 'index.php?page=scfs-stats' );
 		$host  = wp_parse_url( home_url(), PHP_URL_HOST );
 
-		echo '<div class="wrap"><h1>Statistiche</h1>' . self::styles();
+		// Classe propria: alcuni plugin cambiano lo stile di titoli e descrizioni nel pannello.
+		echo '<div class="wrap scfs-wrap"><h1>Statistiche</h1>' . self::styles();
 		echo '<p class="scfs-periods">';
 		foreach ( self::PERIODS as $d => $label ) {
 			$cls = ( $d === ( is_array( $data ) ? $data['days'] : $days ) ) ? 'button button-primary' : 'button';
