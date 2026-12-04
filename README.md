@@ -6,6 +6,7 @@ Plugin WordPress che porta nel pannello le statistiche di **Cloudflare Web Analy
 - **Statistiche** in *Bacheca → Statistiche*: visite, pagine viste, andamento, pagine più viste, provenienza, paesi, dispositivi, browser, sistemi operativi.
 - **Velocità reale**: Core Web Vitals (LCP, INP, CLS, TTFB, FCP) misurati sui visitatori, con le pagine più lente.
 - **Storico**: Cloudflare conserva i dati esatti per pochi giorni; il plugin salva ogni giorno un riassunto sul sito e mostra lo storico mensile.
+- **Andamento della velocità**: grafico giornaliero del contenuto principale visibile (LCP) al 75° percentile, separato tra telefono e computer, con le fasce di Google. Lo storico della velocità è salvato sul sito in un'opzione a parte.
 - **Riquadro in bacheca** con gli ultimi 7 giorni.
 - **Script di Cloudflare solo per i visitatori**: le tue visite da amministratore non vengono contate.
 

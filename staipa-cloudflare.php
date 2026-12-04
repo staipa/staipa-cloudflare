@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Staipa Statistiche Cloudflare
  * Description: Statistiche di Cloudflare Web Analytics in bacheca (visite, pagine, paesi, dispositivi, provenienza, velocità reale) e inserimento dello script di Cloudflare solo per chi non ha fatto l'accesso. Nessun carico sul sito pubblico: i dati si leggono dall'API solo nel pannello e restano in cache. Impostazioni in Staipa → Statistiche Cloudflare, statistiche in Bacheca → Statistiche.
- * Version: 1.1
+ * Version: 1.2
  * Author: Stefano Giolo
  * Author URI: https://www.stefanogiolo.it
  * License: GPLv2 or later
@@ -25,6 +25,8 @@ final class Staipa_Cloudflare {
 
 	const OPT      = 'scfs_settings';
 	const HISTORY  = 'scfs_history';
+	const SPEED    = 'scfs_speed_history';
+	const DEVICES  = array( 'mobile' => 'Telefono', 'desktop' => 'Computer' );
 	const CRON     = 'scfs_daily_history';
 	const ENDPOINT = 'https://api.cloudflare.com/client/v4/graphql';
 	const PERIODS  = array( 1 => 'Ultime 24 ore', 7 => 'Ultimi 7 giorni', 30 => 'Ultimi 30 giorni' );
@@ -230,6 +232,7 @@ final class Staipa_Cloudflare {
 		<ul style="list-style:disc;padding-left:20px;max-width:820px">
 			<li>Le statistiche sono in <em>Bacheca → Statistiche</em>, con un riquadro riassuntivo nella bacheca.</li>
 			<li>Cloudflare conserva i dati esatti per pochi giorni: ogni giorno il plugin salva un riassunto sul sito, che alimenta lo storico mensile.</li>
+			<li>Anche la velocità ha il suo storico: ogni giorno il plugin salva, separatamente per telefono e computer, il valore entro cui sta il 75% delle visite per il contenuto principale visibile (LCP). Il grafico è in fondo alle statistiche. Lo storico parte dal momento in cui installi la versione 1.2, con i giorni che Cloudflare ha ancora (fino a 30, esatti solo gli ultimi 7).</li>
 			<li><strong>Emergenza:</strong> se qualcosa non va e non riesci a entrare nel pannello, aggiungi in <code>wp-config.php</code> la riga <code>define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );</code>. Puoi elencare più plugin Staipa separati da virgola, oppure scrivere <code>tutti</code>.</li>
 			<li>Cancellando il plugin dal pannello si cancellano anche impostazioni e storico.</li>
 		</ul>
@@ -480,10 +483,165 @@ final class Staipa_Cloudflare {
 	}
 
 	public static function update_history() {
+		self::update_speed_history( true );
 		$d = self::fetch( 30, true );
 		if ( is_wp_error( $d ) ) {
 			return;
 		}
+	}
+
+	/**
+	 * Storico della velocità: per ogni giorno e per telefono/computer salva il
+	 * 75° percentile del contenuto principale visibile (LCP) e il numero di
+	 * misure. È un'opzione separata dallo storico delle visite, che non cambia.
+	 * Ogni volta riprende gli ultimi 7 giorni completi (dati esatti) e, se lo
+	 * storico è vuoto, prova a recuperare fino a 30 giorni (più vecchi di una
+	 * settimana sono stime campionate di Cloudflare, segnate come tali).
+	 * Restituisce un messaggio d'errore o stringa vuota.
+	 */
+	public static function update_speed_history( $force = false ) {
+		if ( ! $force && get_transient( 'scfs_speed_check' ) ) {
+			return (string) get_transient( 'scfs_speed_error' );
+		}
+		set_transient( 'scfs_speed_check', 1, 6 * HOUR_IN_SECONDS );
+		$h     = get_option( self::SPEED, array() );
+		$h     = is_array( $h ) ? $h : array();
+		$today = strtotime( gmdate( 'Y-m-d' ) . ' 00:00:00 UTC' );
+		$exact = gmdate( 'Y-m-d', $today - 7 * DAY_IN_SECONDS );
+		$start = $today - ( $h ? 7 : 30 ) * DAY_IN_SECONDS;
+		if ( $h ) {
+			// Se il sito non ha aperto le statistiche per un po', recupera i giorni mancanti.
+			$last  = strtotime( array_key_last( $h ) . ' 00:00:00 UTC' );
+			$start = max( $today - 30 * DAY_IN_SECONDS, min( $start, $last + DAY_IN_SECONDS ) );
+		}
+		$errore = '';
+		for ( $from = $start; $from < $today; $from += 7 * DAY_IN_SECONDS ) {
+			$to  = min( $today - 1, $from + 7 * DAY_IN_SECONDS - 1 );
+			$q   = 'query($a:String!,$f:AccountRumWebVitalsEventsAdaptiveGroupsFilter_InputObject){viewer{accounts(filter:{accountTag:$a}){'
+				. 'w:rumWebVitalsEventsAdaptiveGroups(limit:200,filter:$f,orderBy:[date_ASC]){count quantiles{largestContentfulPaintP75} dimensions{date deviceType}}'
+				. '}}}';
+			$res = self::graphql( $q, array( 'a' => self::settings()['account'], 'f' => self::filter( $from, $to ) ) );
+			if ( is_wp_error( $res ) ) {
+				// I giorni troppo vecchi possono non essere più disponibili: si va avanti.
+				$errore = $res->get_error_message();
+				continue;
+			}
+			foreach ( (array) ( $res['w'] ?? array() ) as $r ) {
+				$day = (string) ( $r['dimensions']['date'] ?? '' );
+				$dev = strtolower( (string) ( $r['dimensions']['deviceType'] ?? '' ) );
+				$lcp = (int) ( $r['quantiles']['largestContentfulPaintP75'] ?? -1 );
+				if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) || ! isset( self::DEVICES[ $dev ] ) || $lcp < 0 ) {
+					continue;
+				}
+				$e = $day >= $exact ? 1 : 0;
+				// Un valore esatto non viene mai sostituito da una stima.
+				if ( ! $e && ! empty( $h[ $day ][ $dev ][2] ) ) {
+					continue;
+				}
+				$h[ $day ][ $dev ] = array( $lcp, (int) $r['count'], $e );
+			}
+		}
+		ksort( $h );
+		$h = array_slice( $h, -400, null, true );
+		update_option( self::SPEED, $h, false );
+		set_transient( 'scfs_speed_error', $errore, 6 * HOUR_IN_SECONDS );
+		return $errore;
+	}
+
+	/** Grafico giornaliero del 75° percentile di LCP, una linea per telefono e una per computer. */
+	private static function speed_chart( $h, $giorni = 90 ) {
+		$h     = is_array( $h ) ? $h : array();
+		$last  = strtotime( gmdate( 'Y-m-d' ) . ' 00:00:00 UTC' ) - DAY_IN_SECONDS;
+		$first = $last - ( $giorni - 1 ) * DAY_IN_SECONDS;
+		$days  = array();
+		foreach ( array_keys( $h ) as $d ) {
+			$ts = strtotime( $d . ' 00:00:00 UTC' );
+			if ( $ts >= $first && $ts <= $last ) {
+				$first = min( $first, $ts );
+			}
+		}
+		// L'asse parte dal primo giorno con dati, non 90 giorni fa.
+		$dati = array_filter( array_keys( $h ), function ( $d ) use ( $first, $last ) {
+			$ts = strtotime( $d . ' 00:00:00 UTC' );
+			return $ts >= $first && $ts <= $last;
+		} );
+		if ( ! $dati ) {
+			return '<p><em>Lo storico della velocità si sta formando: i primi giorni compariranno qui dopo il prossimo aggiornamento.</em></p>';
+		}
+		$from = strtotime( min( $dati ) . ' 00:00:00 UTC' );
+		for ( $t = $from; $t <= $last; $t += DAY_IN_SECONDS ) {
+			$days[] = gmdate( 'Y-m-d', $t );
+		}
+		$n   = count( $days );
+		$max = 5000000;
+		foreach ( $days as $d ) {
+			foreach ( array_keys( self::DEVICES ) as $dev ) {
+				if ( isset( $h[ $d ][ $dev ] ) && $h[ $d ][ $dev ][1] >= 3 ) {
+					$max = max( $max, (int) $h[ $d ][ $dev ][0] );
+				}
+			}
+		}
+		$max  = (int) ceil( $max / 1000000 ) * 1000000;
+		$w    = 900;
+		$ht   = 240;
+		$pad  = array( 'l' => 46, 'r' => 12, 't' => 12, 'b' => 34 );
+		$iw   = $w - $pad['l'] - $pad['r'];
+		$ih   = $ht - $pad['t'] - $pad['b'];
+		$xf   = function ( $i ) use ( $pad, $iw, $n ) {
+			return round( $n > 1 ? $pad['l'] + $i * $iw / ( $n - 1 ) : $pad['l'] + $iw / 2, 1 );
+		};
+		$yf   = function ( $v ) use ( $pad, $ih, $max ) {
+			return round( $pad['t'] + $ih - min( $v, $max ) / $max * $ih, 1 );
+		};
+		$lab  = function ( $d ) {
+			return wp_date( 'j M', strtotime( $d . ' 12:00:00 UTC' ) );
+		};
+		$svg  = '<svg class="scfs-chart" viewBox="0 0 ' . $w . ' ' . $ht . '" role="img" aria-label="Andamento del contenuto principale visibile (75° percentile) su telefono e computer">';
+		// Fasce di Google: buono fino a 2,5 s, da migliorare fino a 4 s, poi scarso.
+		$fasce = array( array( 0, 2500000, 'b-good' ), array( 2500000, 4000000, 'b-mid' ), array( 4000000, $max, 'b-poor' ) );
+		foreach ( $fasce as $f ) {
+			if ( $f[0] >= $max ) {
+				continue;
+			}
+			$y1   = $yf( min( $f[1], $max ) );
+			$svg .= '<rect x="' . $pad['l'] . '" y="' . $y1 . '" width="' . $iw . '" height="' . round( $yf( $f[0] ) - $y1, 1 ) . '" class="' . $f[2] . '"/>';
+		}
+		for ( $s = 0; $s <= $max; $s += 1000000 ) {
+			$y    = $yf( $s );
+			$svg .= '<line x1="' . $pad['l'] . '" x2="' . ( $w - $pad['r'] ) . '" y1="' . $y . '" y2="' . $y . '" class="grid"/>';
+			$svg .= '<text x="' . ( $pad['l'] - 6 ) . '" y="' . ( $y + 4 ) . '" class="ylab">' . (int) ( $s / 1000000 ) . ' s</text>';
+		}
+		$every = max( 1, (int) ceil( $n / 10 ) );
+		foreach ( $days as $i => $d ) {
+			if ( 0 === $i % $every || $i === $n - 1 ) {
+				// L'ultima etichetta è allineata a destra, per non uscire dal grafico.
+				$svg .= '<text x="' . $xf( $i ) . '" y="' . ( $ht - 10 ) . '" class="xlab"' . ( $i === $n - 1 && $n > 1 ? ' style="text-anchor:end"' : '' ) . '>' . esc_html( $lab( $d ) ) . '</text>';
+			}
+		}
+		foreach ( array_keys( self::DEVICES ) as $dev ) {
+			$path = '';
+			$dots = '';
+			$prev = false;
+			foreach ( $days as $i => $d ) {
+				$v = $h[ $d ][ $dev ] ?? null;
+				if ( ! $v || $v[1] < 3 ) {
+					$prev = false; // Giorno senza misure sufficienti: la linea si interrompe.
+					continue;
+				}
+				$x     = $xf( $i );
+				$y     = $yf( $v[0] );
+				$path .= ( $prev ? 'L' : 'M' ) . $x . ' ' . $y . ' ';
+				$prev  = true;
+				$dots .= '<circle cx="' . $x . '" cy="' . $y . '" r="3.5" class="d-' . $dev . ( $v[2] ? '' : ' stima' ) . '"><title>' . esc_html( self::DEVICES[ $dev ] . ', ' . $lab( $d ) . ': ' . self::fmt_time( (int) $v[0] ) . ' (' . number_format_i18n( (int) $v[1] ) . ' misure' . ( $v[2] ? '' : ', stima' ) . ')' ) . '</title></circle>';
+			}
+			if ( '' !== $path ) {
+				$svg .= '<path d="' . trim( $path ) . '" class="l-' . $dev . '"/>' . $dots;
+			}
+		}
+		$svg .= '</svg>';
+		$svg .= '<p class="scfs-legend"><span class="k-mobile"></span> Telefono <span class="k-desktop"></span> Computer'
+			. ' <span class="k-band b-good"></span> buono <span class="k-band b-mid"></span> da migliorare <span class="k-band b-poor"></span> scarso</p>';
+		return $svg;
 	}
 
 	private static function monthly_history() {
@@ -592,6 +750,11 @@ final class Staipa_Cloudflare {
 		.scfs-legend{margin:.4em 0 1.2em;color:#50575e}
 		.scfs-legend span{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 12px}
 		.scfs-legend .k-views{background:#2271b1}.scfs-legend .k-visits{background:#d63638}
+		.scfs-chart .b-good{fill:#00a32a;opacity:.08}.scfs-chart .b-mid{fill:#dba617;opacity:.12}.scfs-chart .b-poor{fill:#d63638;opacity:.08}
+		.scfs-chart .l-mobile{fill:none;stroke:#2271b1;stroke-width:2.5}.scfs-chart .l-desktop{fill:none;stroke:#50575e;stroke-width:2;stroke-dasharray:5 4}
+		.scfs-chart .d-mobile{fill:#2271b1}.scfs-chart .d-desktop{fill:#50575e}.scfs-chart .stima{fill:#fff;stroke-width:1.5}.scfs-chart .d-mobile.stima{stroke:#2271b1}.scfs-chart .d-desktop.stima{stroke:#50575e}
+		.scfs-legend .k-mobile{background:#2271b1}.scfs-legend .k-desktop{background:#50575e}
+		.scfs-legend .k-band{height:12px;width:14px;border:1px solid #dcdcde}.scfs-legend .k-band.b-good{background:#e6f6ea}.scfs-legend .k-band.b-mid{background:#fcf3d9}.scfs-legend .k-band.b-poor{background:#fbe7e7}
 		.scfs-kpi{display:flex;gap:12px;flex-wrap:wrap;margin:1em 0}
 		.scfs-kpi div{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 18px;min-width:150px}
 		.scfs-kpi b{display:block;font-size:26px;line-height:1.2}
@@ -777,6 +940,14 @@ final class Staipa_Cloudflare {
 		echo '<div><h2>Sistemi operativi</h2>' . self::bars( $data['systems'] ?? array(), array( __CLASS__, 'os_label' ), 'Sistema' ) . '</div>';
 		echo '</div>';
 		echo self::speed_html( $data['speed'] ?? null ); // HTML costruito con valori già sanificati.
+
+		$errore = self::update_speed_history();
+		echo '<h3>Andamento del contenuto principale visibile (LCP), giorno per giorno</h3>';
+		echo '<p class="description">Ogni punto è il valore entro cui sta il 75% delle visite di quel giorno, separato tra telefono e computer: così si vede se una modifica ha aiutato su un tipo di dispositivo. I giorni con meno di 3 misure non sono mostrati. I cerchi vuoti sono stime di Cloudflare (giorni più vecchi di una settimana, dati campionati). Con poche visite al giorno i singoli punti oscillano: conta la tendenza su più giorni.</p>';
+		echo self::speed_chart( get_option( self::SPEED, array() ) ); // SVG generato qui, valori già sanificati.
+		if ( '' !== $errore ) {
+			echo '<p class="description">Alcuni giorni non sono stati recuperati: ' . esc_html( $errore ) . '</p>';
+		}
 
 		$months = self::monthly_history();
 		if ( count( $months ) > 1 ) {

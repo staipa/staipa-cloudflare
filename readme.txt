@@ -4,7 +4,7 @@ Tags: cloudflare, web analytics, statistiche, core web vitals
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1
+Stable tag: 1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,10 @@ In wp-config.php: `define( 'STAIPA_SPEGNI', 'statistiche-cloudflare' );`. La ste
 3. Compila ID account, site tag e token API in Staipa → Statistiche Cloudflare (la guida è nella stessa pagina).
 
 == Changelog ==
+
+= 1.2 =
+* Nuovo grafico "Andamento del contenuto principale visibile": giorno per giorno il valore entro cui sta il 75% delle visite, separato tra telefono e computer, con le fasce buono / da migliorare / scarso.
+* Nuovo storico locale della velocità (opzione separata: lo storico delle visite non cambia). Parte con i giorni che Cloudflare ha ancora, fino a 30.
 
 = 1.1 =
 * Le impostazioni sono nel menù **Staipa** della barra laterale dell'amministrazione (Staipa → …), che si apre su Staipa Git Updater. I vecchi indirizzi in Impostazioni e Strumenti portano alla pagina nuova; dopo il salvataggio compare di nuovo "Impostazioni salvate".
